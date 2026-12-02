@@ -104,7 +104,7 @@ var (
 	sinceTimeFlag     int
 	tailLinesFlag     int
 	allPodsFlag       bool
-	followFlag        bool = true // Follow logs is enabled by default
+	noFollowFlag      bool
 )
 
 var rootCmd = &cobra.Command{
@@ -121,9 +121,6 @@ var rootCmd = &cobra.Command{
 		// Invert switch variables if are specified
 		if cmd.Flag("timestamp").Changed {
 			timestampFlag = !timestampFlag
-		}
-		if cmd.Flag("follow").Changed {
-			followFlag = !followFlag
 		}
 		klog(podFlag, containerFlag, keywordFlag, keywordOnlyFlag, allPodsFlag)
 	},
@@ -142,7 +139,7 @@ Examples:
   klog <pod-name> -s 24 - 50		// Show logs with sinceTime 24 hours and last 50 tailLines
   klog <pod-name> -T 50			// Show last 50 lines of logs
   klog <pod-name> -a			// Show logs from all pods that match the name
-  klog <pod-name> -f			// Follow logs (default is true)
+  klog <pod-name> --no-follow		// Show available logs and exit
 `)
 	// Set flags for arguments
 	rootCmd.Flags().StringVarP(&containerFlag, "container", "c", "", "Container name")
@@ -154,7 +151,7 @@ Examples:
 	rootCmd.Flags().IntVarP(&sinceTimeFlag, "sinceTime", "s", 0, "Show logs since N hours ago")
 	rootCmd.Flags().IntVarP(&tailLinesFlag, "tailLines", "T", 0, "Show last N lines of logs")
 	rootCmd.Flags().BoolVarP(&allPodsFlag, "allPods", "a", false, "Show logs from all pods that match the name")
-	rootCmd.Flags().BoolVarP(&followFlag, "follow", "f", true, "Follow logs")
+	rootCmd.Flags().BoolVar(&noFollowFlag, "no-follow", false, "Show available logs and exit")
 }
 
 func main() {
@@ -214,7 +211,7 @@ func selectPod(matchedPods []v1.Pod) string {
 func getPodLogOptions(containerName string) *v1.PodLogOptions {
 	podLogOptions := &v1.PodLogOptions{
 		Timestamps: timestampFlag,     // Show timestamps
-		Follow:     followFlag,        // Follow logs
+		Follow:     !noFollowFlag,     // Follow logs
 		Previous:   previousContainer, // Show logs for the previous container
 		Container:  containerName,     // Container name
 	}
